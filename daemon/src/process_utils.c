@@ -141,7 +141,7 @@ void set_priority(const pid_t pid) {
         return;
     log_velfox(LOG_DEBUG, "Applying priority settings for PID %d", pid);
     
-    if (setpriority(PRIO_PROCESS, pid, -10) == -1)
+    if (setpriority(PRIO_PROCESS, pid, -15) == -1)
         log_velfox(LOG_ERROR, "Unable to set nice priority for %d", pid);
 
     if (syscall(SYS_ioprio_set, 1, pid, (2 << 13) | 0) == -1)
