@@ -33,16 +33,18 @@ MLBBState handle_mlbb(const char* gamestart) {
         return MLBB_NOT_RUNNING;
     }
 
-    /* Check cached PID */
+    /* Validate cached PID */
     if (mlbb_pid > 0) {
-        if (kill(mlbb_pid, 0) == 0 ||
-            errno == EPERM) [[clang::likely]] {
+        errno = 0;
+        if (kill(mlbb_pid, 0) == 0)
             return MLBB_RUNNING;
-        }
+        if (errno == EPERM)
+            return MLBB_RUNNING;
+
         mlbb_pid = 0;
     }
 
-    /* Build process name safely */
+    /* Build process name */
     char mlbb_proc[64];
     int ret = snprintf(
         mlbb_proc,
@@ -51,19 +53,16 @@ MLBBState handle_mlbb(const char* gamestart) {
         gamestart
     );
 
-    if (ret <= 0 || ret >= (int)sizeof(mlbb_proc)) {
-        log_velfox(LOG_ERROR,
-                   "MLBB process name truncated");
-        return MLBB_RUN_BG;
+    if (ret < 0 || ret >= (int)sizeof(mlbb_proc)) {
+        log_velfox(LOG_ERROR, "MLBB process name truncated");
+        return MLBB_NOT_RUNNING;
     }
 
     /* Fetch PID */
     mlbb_pid = pidof(mlbb_proc);
     if (mlbb_pid > 0) {
         log_velfox(LOG_INFO,
-                   "Boosting MLBB process %s (pid=%d)",
-                   mlbb_proc,
-                   mlbb_pid);
+                   "Boosting MLBB process %s", mlbb_proc);
         return MLBB_RUNNING;
     }
     return MLBB_RUN_BG;
